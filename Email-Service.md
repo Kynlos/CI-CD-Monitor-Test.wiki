@@ -1,99 +1,155 @@
 # Email Service
 
-*Last updated: 2025-11-15 18:49:11*
+*Last updated: 2025-11-15 23:21:06*
 
 # email-service.ts
 
-*Auto-generated from `email-service.ts`*
+*Auto-generated from `./email-service.ts`*
 
-Email Service Module
-====================
+# Email Service Module (`email-service.ts`)
+
 ## Overview
-The Email Service Module is responsible for handling email sending and notifications. It provides a simple and efficient way to send emails to one or multiple recipients.
+The **Email Service** module provides a simple, type‑safe API for sending single or bulk emails.  
+- Validates recipient addresses and optional CC/BCC lists.  
+- Supports plain‑text and HTML bodies, as well as attachments.  
+- Returns a structured result indicating success, the provider’s message ID, or an error message.  
+- Designed to be provider‑agnostic; the `sendViaProvider` helper can be swapped out for a real SMTP/SendGrid/Mailgun implementation.
+
+---
 
 ## Exports
-The module exports the following functions, classes, and interfaces:
 
-* `EmailOptions` interface: Configuration options for sending an email
-* `Attachment` interface: Represents an email attachment
-* `EmailResult` interface: Result of an email send operation
-* `sendEmail` function: Sends an email to one or multiple recipients
-* `sendBulkEmails` function: Sends bulk emails to multiple recipients using a template
+| Export | Type | Description |
+|--------|------|-------------|
+| `EmailOptions` | **Interface** | Configuration object for an email. |
+| `Attachment` | **Interface** | Represents a file attachment. |
+| `EmailResult` | **Interface** | Result of an email send operation. |
+| `sendEmail` | **Function** | Sends a single email. |
+| `sendBulkEmails` | **Function** | Sends the same template to many recipients. |
+
+---
 
 ## Usage Examples
-### Sending a Single Email
-```typescript
+
+### 1. Sending a single email
+
+```ts
 import { sendEmail, EmailOptions } from './email-service';
 
-const options: EmailOptions = {
-  to: ['recipient@example.com'],
-  subject: 'Hello from Email Service',
-  body: 'This is a test email',
+const email: EmailOptions = {
+  to: ['alice@example.com'],
+  subject: 'Welcome!',
+  body: 'Hello Alice, welcome aboard.',
+  html: '<p>Hello <strong>Alice</strong>, welcome aboard.</p>',
+  attachments: [
+    {
+      filename: 'welcome.pdf',
+      content: Buffer.from('PDF content here', 'utf-8'),
+      contentType: 'application/pdf',
+    },
+  ],
 };
 
-sendEmail(options).then((result) => {
-  if (result.success) {
-    console.log(`Email sent successfully with message ID: ${result.messageId}`);
+const result = await sendEmail(email);
+
+if (result.success) {
+  console.log(`Email sent, messageId: ${result.messageId}`);
+} else {
+  console.error(`Failed to send email: ${result.error}`);
+}
+```
+
+### 2. Sending bulk emails
+
+```ts
+import { sendBulkEmails, EmailOptions } from './email-service';
+
+const recipients = [
+  'bob@example.com',
+  'carol@example.com',
+  'dave@example.com',
+];
+
+const template: Omit<EmailOptions, 'to'> = {
+  subject: 'Monthly Newsletter',
+  body: 'Here is this month’s newsletter.',
+  html: '<h1>Monthly Newsletter</h1><p>Enjoy!</p>',
+};
+
+const results = await sendBulkEmails(recipients, template);
+
+results.forEach((res, idx) => {
+  if (res.success) {
+    console.log(`✅ Sent to ${recipients[idx]} (id: ${res.messageId})`);
   } else {
-    console.error(`Error sending email: ${result.error}`);
+    console.warn(`❌ Failed to send to ${recipients[idx]}: ${res.error}`);
   }
 });
 ```
 
-### Sending Bulk Emails
-```typescript
-import { sendBulkEmails } from './email-service';
-
-const recipients = ['recipient1@example.com', 'recipient2@example.com'];
-const template = {
-  subject: 'Hello from Email Service',
-  body: 'This is a test email',
-};
-
-sendBulkEmails(recipients, template).then((results) => {
-  results.forEach((result, index) => {
-    if (result.success) {
-      console.log(`Email sent successfully to ${recipients[index]} with message ID: ${result.messageId}`);
-    } else {
-      console.error(`Error sending email to ${recipients[index]}: ${result.error}`);
-    }
-  });
-});
-```
+---
 
 ## Parameters
-### `EmailOptions` Interface
-* `to`: Array of recipient email addresses (required)
-* `subject`: Email subject (required)
-* `body`: Email body (required)
-* `html`: Email HTML content (optional)
-* `cc`: Array of CC recipient email addresses (optional)
-* `bcc`: Array of BCC recipient email addresses (optional)
-* `attachments`: Array of email attachments (optional)
 
-### `Attachment` Interface
-* `filename`: Attachment file name (required)
-* `content`: Attachment content (required)
-* `contentType`: Attachment content type (required)
+### `sendEmail(options: EmailOptions)`
 
-### `sendEmail` Function
-* `options`: `EmailOptions` object (required)
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `options` | `EmailOptions` | Email configuration object. |
+| `options.to` | `string[]` | **Required.** Recipients’ email addresses. |
+| `options.subject` | `string` | **Required.** Email subject line. |
+| `options.body` | `string` | **Required.** Plain‑text body. |
+| `options.html` | `string` | Optional HTML body. |
+| `options.cc` | `string[]` | Optional CC recipients. |
+| `options.bcc` | `string[]` | Optional BCC recipients. |
+| `options.attachments` | `Attachment[]` | Optional file attachments. |
 
-### `sendBulkEmails` Function
-* `recipients`: Array of recipient email addresses (required)
-* `template`: `EmailOptions` object without `to` property (required)
+### `sendBulkEmails(recipients: string[], template: Omit<EmailOptions, 'to'>)`
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `recipients` | `string[]` | List of email addresses to send the template to. |
+| `template` | `Omit<EmailOptions, 'to'>` | Email template without the `to` field; will be applied to each recipient. |
+
+---
 
 ## Return Values
-### `sendEmail` Function
-* `EmailResult` object with the following properties:
-	+ `success`: Boolean indicating whether the email was sent successfully
-	+ `messageId`: Message ID of the sent email (if successful)
-	+ `error`: Error message (if failed)
 
-### `sendBulkEmails` Function
-* Array of `EmailResult` objects, one for each recipient
+### `sendEmail`
 
-### `EmailResult` Interface
-* `success`: Boolean indicating whether the email was sent successfully
-* `messageId`: Message ID of the sent email (if successful)
-* `error`: Error message (if failed)
+Returns a `Promise<EmailResult>`:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `success` | `boolean` | `true` if the email was accepted by the provider. |
+| `messageId` | `string` | Provider‑generated message ID (present only when `success` is `true`). |
+| `error` | `string` | Human‑readable error message (present only when `success` is `false`). |
+
+### `sendBulkEmails`
+
+Returns a `Promise<EmailResult[]>` – an array of results, one per recipient, preserving the order of the `recipients` array.
+
+---
+
+## Extending / Customizing
+
+- **Provider Integration**: Replace the stub `sendViaProvider` with a real implementation (SendGrid, Mailgun, SMTP, etc.).  
+- **Validation**: The current regex is simple; swap `isValidEmail` for a more robust validator if needed.  
+- **Error Handling**: The returned `error` string can be logged or surfaced to the UI.  
+
+---
+
+### Quick Reference
+
+```ts
+// Interfaces
+interface EmailOptions { /* ... */ }
+interface Attachment { /* ... */ }
+interface EmailResult { /* ... */ }
+
+// Functions
+async function sendEmail(options: EmailOptions): Promise<EmailResult>
+async function sendBulkEmails(recipients: string[], template: Omit<EmailOptions, 'to'>): Promise<EmailResult[]>
+```
+
+Use these exports to build reliable, type‑safe email workflows in your TypeScript projects.
