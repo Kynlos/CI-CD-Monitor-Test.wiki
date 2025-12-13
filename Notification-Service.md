@@ -9,6 +9,7 @@
 # `send-notifications.py` – API Documentation
 
 > **Author**: Kynlo Akari
+
 > **Version**: 1.0.0  
 > **Last updated**: 2025‑11‑15  
 
